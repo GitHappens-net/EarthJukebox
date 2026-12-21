@@ -219,3 +219,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TerraGroove
+*.tsbuildinfo
+/backend/earth_jukebox/data
