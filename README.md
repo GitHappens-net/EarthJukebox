@@ -1,232 +1,111 @@
-# Earth Jukebox (TerraGroove)
+# TerraGroove (Earth Jukebox)
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
-[![React 19](https://img.shields.io/badge/frontend-React%2019%20%2B%20Vite-61DAFB.svg)](https://react.dev/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
-[![NASA Space Apps](https://img.shields.io/badge/NASA%20Space%20Apps-2026-e2a95c.svg)](https://www.spaceappschallenge.org/)
+Explore NASA Earth data by touch and hear it as music. Built by team GitHappens for the 2026 NASA Space Apps Challenge.
 
-**Real-time tactile and computer-vision sonification of NASA Earth Information Center (EIC) visualizations** — built for the **2026 NASA Space Apps Challenge**.
+Move across a world map and the music follows the data under your finger. A 3D-printed map that matches the one on screen can sit on a laptop touchpad, so the app can be used without seeing the screen.
 
-Earth Jukebox (**TerraGroove**) pairs a **3D-printed tactile world map** mounted over a laptop trackpad (with automatic browser/mouse pointer fallback on Windows, macOS, and Linux) with **real-time OpenCV patch analysis** and a **Daft Punk *"Veridis Quo"*-inspired C Natural Minor 75 BPM synthesizer**, turning planetary data into an interactive, accessible musical landscape.
+## What you hear
 
----
+| In the data | In the music |
+| :--- | :--- |
+| Value at the point, such as °C or mm of rain | Pitch and brightness of the melody: higher value, higher note |
+| How much the value changes nearby | Rhythm: from calm to very busy |
+| West to east | Left to right in your headphones |
+| No data | The melody stops and only the background plays |
 
-## Table of Contents
+There are three music styles: Electronic, Ambient and Orchestral. All sound is generated in the app, with no samples or outside services.
 
-- [Key Features](#key-features)
-- [Architecture & Repository Layout](#architecture--repository-layout)
-- [Prerequisites](#prerequisites)
-- [Installation](#installation)
-- [Running the Application](#running-the-application)
-  - [1. TerraGroove React + pywebview App (Recommended)](#1-terragroove-react--pywebview-app-recommended)
-  - [2. Standalone CLI & Tkinter Desktop App](#2-standalone-cli--tkinter-desktop-app)
-- [Controls & Keyboard Shortcuts](#controls--keyboard-shortcuts)
-- [Testing & Verification](#testing--verification)
-- [Documentation](#documentation)
-- [License](#license)
+## Data
 
----
+Eight monthly layers from [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api):
 
-## Key Features
+1. Air temperature (MERRA-2)
+2. Sea surface temperature (GHRSST MUR)
+3. Rain and snow (MERRA-2)
+4. Fine dust, PM2.5 (MERRA-2)
+5. Carbon monoxide (AIRS)
+6. Carbon dioxide (AIRS, 2010 to 2017 only)
+7. Vegetation (MODIS)
+8. Soil moisture (SMAP)
 
-- **Cross-Platform Touchpad & Pointer Exploration**: Explore planetary datasets physically through a 3D-printed world map overlay (`hardware/tactile-map/`) using raw Linux `evdev` events, or seamlessly via browser/mouse pointer events on Windows, macOS, and Linux (`--input auto`).
-- **Real-Time Computer Vision Pipeline**: Extracts an edge-safe sensor patch (`16` to `160` px, default `40` px) and computes dominant color, luminance/saturation intensity, Canny edge density, spatial morphology (`uniform`, `linear`, `circular`, `organic`), spottiness, and rotational swirliness.
-- **Veridis Quo-Inspired 75 BPM Sonification**: Translates visual Earth features into a locked 75 BPM, C Natural Minor (`C, D, Eb, F, G, Ab, Bb`) baroque 8-bar harmonic progression (`Cm9 -> Fm7 -> Bb9 -> Ebmaj7 -> Abmaj7 -> Fm9 -> Dm7b5 -> Gm7`) with multi-voice synthesis, adaptive percussion, and cross-platform MIDI/waveform backends.
-- **Modern React UI + Native Python Bridge**: Built with React 19, TypeScript, Vite, and Tailwind CSS (`frontend/`), bridged directly to the Python sonification and computer-vision service (`backend/`) through `pywebview`.
+GIBS serves maps as coloured images. The app uses NASA's published colour scales to turn each colour back into a value, so readings are as fine as the steps of that scale. Some layers use the first day of the month instead of a monthly average.
 
----
+The app downloads what it needs by itself. When it starts, it gets the newest month of every layer from NASA, and other months when you open them. Everything is kept in `backend/earth_jukebox/data/`, so it is only downloaded once and works offline afterwards. You can delete that folder at any time; the app fills it again.
 
-## Architecture & Repository Layout
+The first start needs an internet connection.
 
-```text
-EarthJukebox/
-├── pyproject.toml                  # Python package metadata, extras, and CLI entry point
-├── backend/
-│   ├── main.py                     # pywebview desktop launcher & JS-to-Python API bridge
-│   ├── earth_jukebox/              # Sonification service, CV analyzer, datasets, and synth engine
-│   └── tests/                      # Backend unit and service tests
-├── frontend/
-│   ├── package.json                # React 19, TypeScript, Vite, and Tailwind CSS configuration
-│   └── src/                        # TerraGroove UI components, trackpad hooks, and pywebview client
-├── src/
-│   └── earth_jukebox/              # Standalone CLI, Tkinter desktop UI, CV, audio, and input drivers
-├── data/
-│   └── images/                     # 7 curated NASA EIC Earth science visualizations
-├── hardware/
-│   └── tactile-map/                # 3D-printable STL/3MF tactile world map + reference projection
-├── tools/
-│   └── trackpad_monitor.py         # Standalone Linux evdev trackpad coordinate diagnostic tool
-├── tests/                          # Core unit and integration test suite (pytest)
-└── docs/                           # Technical documentation (architecture, sonification, datasets)
-```
+The **Pictures** section holds seven NASA visualisations and can open your own image. They are downloaded from this repository the first time you open them. Pictures have no measured values, so their sound follows brightness.
 
----
+## Install
 
-## Prerequisites
+You need Python 3.10 or newer and Node.js 20, or 22 and newer. On Windows, in PowerShell:
 
-- **Python**: `3.10` or newer (`tkinter` required only for the standalone Tkinter UI)
-- **Node.js & npm**: Node.js `18+` and `npm` (for building or running the React frontend)
-- **Linux Trackpad Hardware Mode (Optional)**:
-  - Read access to `/dev/input/event*` (add your user to the `input` group: `sudo usermod -aG input "$USER"`)
-  - On Fedora/Linux, `pywebview` prefers `PySide6` WebEngine when installed (`PySide6-Addons` / `QtWebEngineCore`) to avoid system Qt conflicts.
-
----
-
-## Installation
-
-### 1. Python Backend & Core Package
-
-From the repository root, install the package and optional runtime extras:
-
-```bash
-# Install core package (OpenCV, NumPy, Pillow)
-pip install -e .
-
-# Install audio, desktop webview, and development dependencies
-pip install -e ".[midi,dev]" pywebview
-```
-
-Optional platform extras:
-
-```bash
-# Linux raw evdev trackpad driver
-pip install -e ".[linux]"
-
-# Spoken Text-to-Speech (TTS) announcements for standalone mode
-pip install -e ".[tts]"
-```
-
-### 2. React Frontend (`frontend/`)
-
-Install the Node.js dependencies and build the production bundle for `pywebview`:
-
-```bash
-npm --prefix frontend install
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install numpy opencv-python pywebview
+npm --prefix frontend ci
 npm --prefix frontend run build
 ```
 
----
+On macOS and Linux, use `.venv/bin/python` instead of `.\.venv\Scripts\python`. To use a touchpad on Linux, also install `evdev`.
 
-## Running the Application
+## Run
 
-### 1. TerraGroove React + pywebview App (Recommended)
-
-Once `frontend/dist` is built (`npm --prefix frontend run build`), launch the integrated application:
-
-```bash
-# Automatic input selection (evdev on Linux, browser pointer events on Windows/macOS)
-python backend/main.py --input auto
+```powershell
+.\.venv\Scripts\python backend\main.py
 ```
 
-You can also select the input backend explicitly:
+| Option | Meaning |
+| :--- | :--- |
+| `--input auto` | On Linux, the touchpad if one is found. Otherwise the mouse (default) |
+| `--input touchpad` | Use the touchpad with the printed map. On Windows you need this option |
+| `--input browser` | Mouse, touchscreen and keyboard only |
+| `--device PATH` | Linux touchpad device, for example `/dev/input/event7` |
+| `--dev` | Load the UI from the Vite dev server (`npm --prefix frontend run dev`) |
 
-```bash
-# Portable mouse / touchpad pointer mode (Windows, macOS, Linux)
-python backend/main.py --input browser
+The printed map needs raw touch positions. This works with Windows precision touchpads, and on Linux through `evdev`, where your user must be in the `input` group. On macOS, use the mouse or keyboard.
 
-# Raw Linux evdev touchpad mode (auto-detects touchpad or accepts --device)
-python backend/main.py --input evdev
-python backend/main.py --input evdev --device /dev/input/event7
-```
+## Keyboard
 
-#### Frontend Hot-Reload Development Mode
+| Key | Action |
+| :--- | :--- |
+| `1` to `8` | Choose NASA data |
+| `[` and `]` | Previous or next month |
+| `S` | Say the place and value aloud |
+| `A` | Mark this place as A |
+| `C` | Play A, then B |
+| `M` or `Space` | Sound on or off |
+| Arrow keys | Move on the map when it is selected, otherwise change the data |
+| `Shift` + arrows | Move in bigger steps |
+| `?` / `Esc` | Instructions / back to the map |
 
-To iterate on the React UI with Vite hot module replacement (HMR):
-
-1. Start the Vite dev server on `http://localhost:5173`:
-   ```bash
-   npm --prefix frontend run dev
-   ```
-2. In a second terminal, launch the backend pointing to the dev server:
-   ```bash
-   python backend/main.py --input browser --dev
-   ```
-
----
-
-### 2. Standalone CLI & Tkinter Desktop App
-
-You can also run the standalone Python package directly without `pywebview`:
-
-```bash
-# Desktop mouse hover mode (Windows / Linux / macOS)
-earth-jukebox
-
-# Linux 3D-printed tactile map over trackpad
-earth-jukebox --input evdev --device /dev/input/event7
-
-# Equivalent module invocation
-python -m earth_jukebox
-```
-
-#### CLI Flags
+## Project layout
 
 ```text
---input {mouse,evdev}   Input coordinate source (default: mouse)
---device PATH           Linux evdev device path when using --input evdev
---no-audio              Disable MIDI/synth audio output
---no-drums              Start with ambient drums muted (toggle anytime with D)
---self-test             Run headless CV, dataset, and audio diagnostics
+3D files/                 Printable tactile map
+backend/main.py           Desktop window and the methods the UI calls
+backend/earth_jukebox/
+  layers.json             The NASA layers: units, ranges, descriptions
+  nasa.py                 Gets NASA maps and turns colours into values
+  storage.py              Downloads files and keeps local copies
+  places.py               Country and ocean names, and borders
+  projection.py           Map projection, fitted to the printed map
+  pictures.py             Reads pictures by brightness and colour
+  touchpad.py             Raw touch positions on Windows and Linux
+  pictures.json           Titles and descriptions of the pictures
+  data/                   Downloaded files, not in git
+frontend/src/
+  audio/music.ts          What is played: chords, melody, rhythm
+  audio/instruments.ts    The synthesised instruments
+  audio/engine.ts         Timing, mixing and effects
+  earthMap.ts             Reads the map at a point and compares two points
+  useJukebox.ts           App state
 ```
 
----
+## Credits
 
-## Controls & Keyboard Shortcuts
-
-### TerraGroove Web UI (`backend/main.py`)
-
-| Input | Action |
-| :--- | :--- |
-| **Pointer / Trackpad** | Press/drag (browser mode) or touch (Linux `evdev` mode) across the map to sonify in real time |
-| `[1]` – `[7]` | Jump directly to NASA dataset `1` through `7` |
-| `[ArrowUp]` / `[ArrowLeft]` | Select previous dataset |
-| `[ArrowDown]` / `[ArrowRight]` | Select next dataset |
-| `[?]` | Open the Quick Start Instructions view |
-| `[Esc]` | Return to the Explore view |
-
-### Standalone Tkinter UI (`earth-jukebox`)
-
-| Input | Action |
-| :--- | :--- |
-| `[Space]` | Speak the Audio Legend calibration and onboarding guide |
-| `[R]` | Read aloud the current cursor zone (color, density, shape, intensity, dataset meaning) |
-| `[I]` | Speak the scientific summary for the active NASA dataset |
-| `[P]` | Toggle Auto-Scan Jukebox mode (pauses automatically on manual cursor movement) |
-| `[D]` | Toggle the Channel 9 ambient drum groove on or off |
-| `[Tab]` / `[1]`–`[8]` | Cycle to the next dataset or jump directly to dataset `1` through `8` |
-| `[+]` / `[-]` or `[Scroll]` | Resize the CV sensor box (`16` to `160` px in `8` px steps; also `=`, `_`, `[`, `]`) |
-| `[Esc]` | Stop audio, input, and TTS threads and exit cleanly |
-
----
-
-## Testing & Verification
-
-Run the headless self-test to verify dataset discovery, OpenCV sensor box extraction, and C-Minor pitch quantization without opening a GUI window:
-
-```bash
-python -m earth_jukebox --self-test
-```
-
-Run the automated test suite and linter:
-
-```bash
-# Run core and backend test suites
-pytest tests backend/tests
-
-# Lint with Ruff
-ruff check .
-```
-
----
-
-## Documentation
-
-- [Architecture & Linux `evdev` Hardware Guide](docs/architecture.md) — Module breakdown, end-to-end data flow diagram, cross-platform design, and step-by-step Linux `evdev` setup.
-- [Sonification & Music Theory](docs/sonification.md) — The *Veridis Quo*-inspired C Natural Minor 75 BPM progression, ambient percussion, and CV-to-music mappings.
-- [NASA EIC Datasets & Tactile Hardware](docs/datasets.md) — Detailed catalog of all 7 NASA visualizations in `data/images/` plus the `hardware/tactile-map/` 3D models.
-
----
+Imagery and data: NASA Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System, and NASA visualisations. Borders and place names: [Natural Earth](https://www.naturalearthdata.com/), public domain.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+[MIT](LICENSE)

@@ -1,48 +1,43 @@
-import { Compass, Database, Headphones, Keyboard, Palette, type LucideIcon } from "lucide-react";
+const steps = [
+  ["Choose data", "Pick a NASA layer on the right. Change the month under the map."],
+  ["Press and drag", "Hold the mouse button and move across the map. With the 3D-printed map on a supported touchpad, just touch it."],
+  ["Listen", "Higher notes mean higher values. A busier rhythm means values change quickly around that place. Left and right in your headphones follow west and east."],
+  ["Compare", "Mark a place as A, touch another place or change the month, then play A and B one after the other."],
+];
 
-const steps: [string, string, LucideIcon][] = [
-  ["Choose a dataset", "Select an image from the collection on the right.", Database],
-  ["Touch the image", "Move across the large image area. Your position controls the sampled region.", Compass],
-  ["Listen", "The backend sequencer sonifies the sampled colors and visual features in real time.", Headphones],
-  ["Read the legend", "Use the legend below the image to understand what the colors represent.", Palette],
+const shortcuts = [
+  ["1 – 8", "Choose NASA data"],
+  ["[  and  ]", "Previous or next month"],
+  ["S", "Say the place and value aloud"],
+  ["A", "Mark this place as A"],
+  ["C", "Play A, then B"],
+  ["M or Space", "Sound on or off"],
+  ["Arrow keys", "Move on the map when it is selected (Tab), or change the data"],
+  ["Shift + arrows", "Move in bigger steps"],
+  ["Esc", "Back to the map"],
 ];
 
 export default function InstructionsPage() {
   return (
-    <div className="mx-auto max-w-7xl rounded-2xl bg-[#E5CD82]/60 p-6 shadow-md sm:p-8">
-      <p className="eyebrow">Quick start</p>
-      <h1 className="mb-5 mt-2 font-display text-4xl text-white text-shadow-md">How to explore</h1>
-      <ol className="mt-5 grid gap-5 lg:grid-cols-2">
-        {steps.map(([title, text, Icon]) => (
-          <li className="flex gap-4" key={title}>
-            <span>
-              <strong className="flex items-center gap-2 text-2xl font-bold text-white text-shadow-md">
-                <Icon size={36} aria-hidden="true" className="rounded-full bg-white p-1.5 text-[#728E6D] shadow-md" />
-                {title}
-              </strong>
-              <span className="mt-1 block text-lg text-black/40">{text}</span>
-            </span>
+    <div className="panel mx-auto max-w-4xl !p-8">
+      <h2 className="heading text-4xl">How to explore</h2>
+      <ol className="mt-6 grid gap-6 md:grid-cols-2">
+        {steps.map(([title, text], index) => (
+          <li key={title}>
+            <h3 className="text-xl font-bold text-[#15370D]">{index + 1}. {title}</h3>
+            <p className="mt-1 leading-relaxed">{text}</p>
           </li>
         ))}
       </ol>
-      <section className="mt-7 border-t border-black/10 pt-6" aria-labelledby="keyboard-shortcuts">
-        <h2 id="keyboard-shortcuts" className="flex items-center gap-3 font-display text-2xl text-white text-shadow-md">
-          <Keyboard size={28} className="rounded-full bg-white p-1.5 text-[#728E6D] shadow-md" aria-hidden="true" />
-          Keyboard controls
-        </h2>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
-          {[
-            ["1–9", "Choose a dataset"],
-            ["Space", "Mute or unmute audio"],
-            ["C", "Calibrate the trackpad"],
-          ].map(([key, description]) => (
-            <div className="rounded-full bg-[#FFF2B4] px-3 py-2 text-sm shadow-md" key={key}>
-              <kbd className="font-bold text-[#15370D]">{key}</kbd>
-              <span className="ml-2 text-black/40">{description}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+      <h2 className="heading mt-8 border-t border-black/15 pt-6 text-2xl">Keyboard</h2>
+      <dl className="mt-3 grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2">
+        {shortcuts.map(([key, action]) => (
+          <div className="contents" key={key}>
+            <dt><kbd className="rounded bg-[#FFF2B4] px-2 py-0.5 font-sans font-bold text-[#15370D]">{key}</kbd></dt>
+            <dd>{action}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

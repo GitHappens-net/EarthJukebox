@@ -1,54 +1,31 @@
-import { ExternalLink, GitBranch, Headphones, Palette, ScanEye } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 
-const highlights = [
-  ["NASA imagery", ScanEye],
-  ["Computer vision", Palette],
-  ["Live MIDI sound", Headphones],
-] as const;
+const team = ["Savvas Tzanetis", "Vasilis Zoidis", "Lydia Strantzia", "Giorgos Sivridis"];
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-7xl rounded-2xl bg-[#E5CD82]/60 p-6 shadow-md sm:p-8">
-      <p className="eyebrow">About TerraGroove</p>
-      <h1 className="mt-2 font-display text-4xl text-white text-shadow-md">Listen to the planet.</h1>
-      <p className="mt-4 text-lg leading-relaxed text-black/40">
-        TerraGroove turns NASA Earth observation imagery into a tactile, musical
-        landscape. Explore a dataset with the trackpad and the live Python
-        sequencer responds to color, texture, intensity, and movement.
+    <div className="panel mx-auto max-w-4xl !p-8">
+      <h2 className="heading text-4xl">Listen to the planet</h2>
+      <p className="mt-4 max-w-[70ch] text-lg leading-relaxed">
+        TerraGroove turns NASA Earth data into music you can explore by touch. The melody follows the
+        value at the place under your finger, and a 3D-printed map lets you feel where that place is.
       </p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <section className="rounded-2xl bg-[#FFF2B4] p-4 shadow-md">
-          <p className="eyebrow">NASA Space Apps Challenge</p>
-          <h2 className="mt-2 font-display text-2xl text-white text-shadow-md">
-            Earth Information Jukebox
-          </h2>
-          <a
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#15370D] px-3 py-1.5 font-semibold text-white transition hover:bg-[#728E6D]"
-            href="https://github.com/GitHappens-net/EarthJukebox"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <GitBranch size={18} aria-hidden="true" />
-            View the project
-            <ExternalLink size={15} aria-hidden="true" />
+      <p className="mt-3 max-w-[70ch] leading-relaxed">
+        The maps come from NASA's Global Imagery Browse Services. The app reads each colour back into the value it
+        stands for, using the scales NASA publishes. Place names come from Natural Earth.
+      </p>
+      <div className="mt-8 grid gap-6 border-t border-black/15 pt-6 sm:grid-cols-2">
+        <section>
+          <h3 className="heading text-2xl">Team GitHappens</h3>
+          <ul className="mt-2 space-y-1">{team.map((member) => <li key={member}>{member}</li>)}</ul>
+        </section>
+        <section>
+          <h3 className="heading text-2xl">NASA Space Apps Challenge</h3>
+          <p className="mt-2">Built for the Earth Information Jukebox challenge.</p>
+          <a className="button-primary mt-3" href="https://github.com/GitHappens-net/EarthJukebox" target="_blank" rel="noreferrer">
+            View the project <ExternalLink size={15} aria-hidden="true" />
           </a>
         </section>
-        <section className="rounded-2xl bg-[#FFF2B4] p-4 shadow-md">
-          <p className="eyebrow">Team GitHappens</p>
-          <ul className="mt-2 space-y-1 text-base text-black/40">
-            {["Savvas Tzanetis", "Vasilis Zoidis", "Lydia Strantzia", "Giorgos Sivridis"].map((member) => (
-              <li key={member}>{member}</li>
-            ))}
-          </ul>
-        </section>
-      </div>
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        {highlights.map(([item, Icon]) => (
-          <div className="flex items-center gap-3 rounded-full bg-[#FFF2B4] p-4 shadow-md" key={item}>
-            <Icon size={20} aria-hidden="true" />
-            {item}
-          </div>
-        ))}
       </div>
     </div>
   );

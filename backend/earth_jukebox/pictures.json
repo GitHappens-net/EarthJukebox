@@ -1,0 +1,192 @@
+{
+  "aerosol-optical-depth-pm25-2019.png": {
+    "name": "Fine particle pollution, 2019",
+    "summary": "Global fine particulate matter PM2.5 concentrations. Dark blue marks clean air under 5 micrograms per cubic meter, yellow and orange indicate elevated dust and pollution from 10 to 80, and dark red warns of severe hotspots up to 139.",
+    "color_meanings": [
+      [
+        "Red",
+        "severe fine particulate hotspot, 40 to 139 micrograms per cubic meter"
+      ],
+      [
+        "Orange",
+        "elevated dust or smoke particulate load, 10 to 80 micrograms per cubic meter"
+      ],
+      [
+        "Blue",
+        "clean air over land, under 10 micrograms per cubic meter, or ocean without data"
+      ],
+      [
+        "White",
+        "polar land without data or the edge of the map"
+      ],
+      [
+        "Yellow",
+        "slightly raised particulate load, around 10 to 20 micrograms per cubic meter"
+      ]
+    ]
+  },
+  "geos-aerosols-2025-08-19.png": {
+    "name": "Aerosols on the move, August 2025",
+    "summary": "NASA GEOS global aerosol transport simulation. Swirling green currents trace marine sea salt over storm oceans, violet plumes trace Saharan mineral dust crossing the Atlantic, and bright orange-red filaments trace wildfire smoke and sulfates.",
+    "color_meanings": [
+      [
+        "Red",
+        "intense wildfire smoke or concentrated biomass burning emission"
+      ],
+      [
+        "Orange",
+        "smoke from fires"
+      ],
+      [
+        "Green",
+        "marine sea-salt aerosol lifted by ocean storm winds"
+      ],
+      [
+        "Blue",
+        "cyclonic sea-spray swirl or temperate marine aerosol"
+      ],
+      [
+        "Black",
+        "calm background atmosphere with minimal aerosol load"
+      ],
+      [
+        "Purple",
+        "Saharan mineral dust crossing the Atlantic"
+      ],
+      [
+        "Yellow",
+        "mixed smoke and sea salt"
+      ],
+      [
+        "White",
+        "dense sea salt in a storm"
+      ]
+    ]
+  },
+  "ecco2-ocean-currents-grid.jpg": {
+    "name": "Ocean currents",
+    "summary": "NASA ECCO2 high-resolution global ocean circulation visualization. Textured streams trace surface currents transitioning from cold polar blues and temperate greens to warm equatorial oranges and reds.",
+    "color_meanings": [
+      [
+        "Red",
+        "warmest tropical ocean current or intense boundary eddy"
+      ],
+      [
+        "Orange",
+        "warm equatorial ocean current or subtropical gyre"
+      ],
+      [
+        "Green",
+        "temperate mid-latitude current stream and upwelling belt"
+      ],
+      [
+        "Blue",
+        "cold polar and subpolar ocean current"
+      ],
+      [
+        "Black",
+        "land"
+      ],
+      [
+        "Yellow",
+        "warm subtropical current"
+      ]
+    ]
+  },
+  "fwi-conus-2026-08-01.png": {
+    "name": "North America fire weather, August 2026",
+    "summary": "North America Fire Weather Index for August 1, 2026. Green marks very low fire danger, yellow and orange mark moderate danger, red marks very high danger, and deep crimson marks extreme wildfire weather conditions across the western interior.",
+    "color_meanings": [
+      [
+        "Red",
+        "very high to extreme fire weather danger"
+      ],
+      [
+        "Orange",
+        "moderate to high fire weather danger"
+      ],
+      [
+        "Green",
+        "very low fire weather danger with moist conditions"
+      ],
+      [
+        "Black",
+        "ocean, or the most extreme danger inside a red area"
+      ],
+      [
+        "Yellow",
+        "low fire weather danger"
+      ]
+    ]
+  },
+  "fwi-global-forecast-latest.png": {
+    "name": "Global fire weather, November 2026",
+    "summary": "Global Fire Weather Index forecast for November 14, 2026. Grey masks unvegetated desert or snow, green marks very low fire risk, orange marks moderate risk, and deep red highlights extreme fire weather belts across Africa and Australia.",
+    "color_meanings": [
+      [
+        "Red",
+        "very high to extreme global fire weather risk belt"
+      ],
+      [
+        "Orange",
+        "moderate to high fire weather risk"
+      ],
+      [
+        "Green",
+        "very low fire weather risk"
+      ],
+      [
+        "White",
+        "no forecast: ocean, desert or snow"
+      ],
+      [
+        "Black",
+        "the most extreme risk, inside a red area"
+      ],
+      [
+        "Yellow",
+        "low fire weather risk"
+      ]
+    ]
+  },
+  "airs-global-co2-60s.png": {
+    "name": "Carbon dioxide, AIRS",
+    "summary": "Global tropospheric carbon dioxide measured by NASA's AIRS instrument. Warm oranges track elevated CO2 around 395 to 415 parts per million, while dark red hatches mark regional concentration peaks approaching 435 parts per million.",
+    "color_meanings": [
+      [
+        "Red",
+        "higher regional CO2"
+      ],
+      [
+        "Orange",
+        "mid-range CO2, roughly 395 to 415 parts per million; the shades are too close to tell apart"
+      ]
+    ]
+  },
+  "svs-co2-column-2021-05-16.png": {
+    "name": "Carbon dioxide, May 2021",
+    "summary": "NASA Scientific Visualization Studio 3D carbon dioxide column with a global mean of 416.8 parts per million. Swirling orange-red clouds depict dense northern hemisphere CO2 plumes contrasting with lower southern levels and bright Antarctic ice.",
+    "color_meanings": [
+      [
+        "Red",
+        "dense CO2 filament approaching 425 parts per million"
+      ],
+      [
+        "Orange",
+        "elevated northern hemisphere CO2 plume above 405 parts per million"
+      ],
+      [
+        "White",
+        "Antarctic ice sheet or baseline scale band"
+      ],
+      [
+        "Black",
+        "lower southern hemisphere CO2 corridor over dark ocean"
+      ],
+      [
+        "Yellow",
+        "legend printed on the picture"
+      ]
+    ]
+  }
+}

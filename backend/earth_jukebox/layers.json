@@ -1,0 +1,58 @@
+[
+  {
+    "id": "temperature", "title": "Air temperature", "source": "MERRA-2 reanalysis, monthly mean",
+    "layer": "MERRA2_2m_Air_Temperature_Monthly", "colormap": "MERRA2_2m_Air_Temperature_Monthly", "tiles": "2km",
+    "unit": "°C", "factor": 1, "offset": -273.15, "decimals": 0, "low": -30, "high": 38, "curve": "linear", "detail": [0.008, 0.056],
+    "words": ["freezing", "cold", "mild", "warm", "hot"],
+    "summary": "Monthly average air temperature two metres above the ground. Higher notes are warmer places. Step through the months to hear summer and winter trade places between the hemispheres."
+  },
+  {
+    "id": "sea-temperature", "title": "Sea surface temperature", "source": "GHRSST MUR analysis, daily",
+    "layer": "GHRSST_L4_MUR_Sea_Surface_Temperature", "colormap": "GHRSST_Sea_Surface_Temperature", "tiles": "1km",
+    "unit": "°C", "factor": 1, "offset": 0, "decimals": 1, "low": 0, "high": 32, "curve": "linear", "detail": [0.014, 0.076],
+    "words": ["near freezing", "cold", "mild", "warm", "very warm"],
+    "summary": "Temperature of the ocean surface on the first day of the month. The busiest sound marks sharp fronts, where warm currents such as the Gulf Stream meet cold water. Land has no data."
+  },
+  {
+    "id": "rain", "title": "Rain and snow", "source": "MERRA-2 reanalysis, monthly mean",
+    "layer": "MERRA2_Precipitation_Bias_Corrected_Monthly", "colormap": "MERRA2_Precipitation_Bias_Corrected_Monthly", "tiles": "2km",
+    "unit": "mm/day", "factor": 86400, "offset": 0, "decimals": 1, "low": 0, "high": 18, "curve": "sqrt", "detail": [0.025, 0.16],
+    "words": ["very dry", "dry", "moderate", "wet", "very wet"],
+    "summary": "Average rain and snowfall per day over the month. Follow the band of high notes along the equator and hear it move north and south with the seasons and the monsoon."
+  },
+  {
+    "id": "dust", "title": "Fine dust (PM2.5)", "source": "MERRA-2 reanalysis, monthly mean",
+    "layer": "MERRA2_Dust_Surface_Mass_Concentration_PM25_Monthly", "colormap": "MERRA2_Dust_Surface_Mass_Concentration_PM25_Monthly", "tiles": "2km",
+    "unit": "µg/m³", "factor": 1000000000, "offset": 0, "decimals": 0, "low": 0, "high": 90, "curve": "sqrt", "detail": [0.004, 0.1],
+    "words": ["very low", "low", "moderate", "high", "very high"],
+    "summary": "Fine mineral dust in the air people breathe. The Sahara and the Arabian Peninsula stand out, with a trail of dust crossing the Atlantic. This is dust only, not all PM2.5 pollution."
+  },
+  {
+    "id": "carbon-monoxide", "title": "Carbon monoxide", "source": "AIRS on NASA Aqua, monthly mean",
+    "layer": "AIRS_L3_Carbon_Monoxide_500hPa_Volume_Mixing_Ratio_Monthly_Day", "colormap": "AIRS_Carbon_Monoxide_Volume_Mixing_Ratio", "tiles": "2km",
+    "unit": "ppb", "factor": 1, "offset": 0, "decimals": 0, "low": 45, "high": 145, "curve": "linear", "detail": [0.007, 0.045],
+    "words": ["very low", "low", "moderate", "high", "very high"],
+    "summary": "Carbon monoxide about five kilometres up. It comes from wildfires and burning fuel and drifts for weeks, so it shows where smoke and pollution travel."
+  },
+  {
+    "id": "carbon-dioxide", "title": "Carbon dioxide", "source": "AIRS on NASA Aqua, monthly mean, 2010 to 2017",
+    "layer": "AIRS_L3_Carbon_Dioxide_IR_Monthly", "colormap": "AIRS_Carbon_Dioxide_IR_Monthly", "tiles": "2km",
+    "unit": "ppm", "factor": 1, "offset": 0, "decimals": 1, "low": 390, "high": 405, "curve": "linear", "detail": [0.05, 0.17],
+    "words": ["lowest", "lower", "middle", "higher", "highest"],
+    "summary": "Carbon dioxide in the middle of the atmosphere. This NASA record covers 2010 to early 2017. Keep your finger still and step through the years to hear the pitch climb."
+  },
+  {
+    "id": "vegetation", "title": "Vegetation", "source": "MODIS on NASA Terra, monthly NDVI",
+    "layer": "MODIS_Terra_L3_NDVI_Monthly", "colormap": "MODIS_L3_NDVI", "tiles": "1km",
+    "unit": "NDVI", "factor": 1, "offset": 0, "decimals": 2, "low": 0, "high": 0.9, "curve": "linear", "detail": [0.08, 0.26],
+    "words": ["bare", "sparse", "moderate", "green", "very green"],
+    "summary": "How green the land is, from bare ground near 0 to dense forest near 0.9. Compare the Sahara with the Congo rainforest, or one place in January and July."
+  },
+  {
+    "id": "soil-moisture", "title": "Soil moisture", "source": "SMAP Level 4, daily",
+    "layer": "SMAP_L4_Analyzed_Root_Zone_Soil_Moisture", "colormap": "SMAP_Analyzed_Soil_Moisture", "tiles": "1km",
+    "unit": "% water", "factor": 100, "offset": 0, "decimals": 0, "low": 2, "high": 50, "curve": "linear", "detail": [0.1, 0.27],
+    "words": ["very dry", "dry", "moderate", "moist", "soaked"],
+    "summary": "Water held in the top metre of soil on the first day of the month, as a share of its volume. Low notes are dry ground, where drought and fire risk grow. Oceans have no data."
+  }
+]

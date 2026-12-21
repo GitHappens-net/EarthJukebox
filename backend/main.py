@@ -1,14 +1,11 @@
 from __future__ import annotations
 import argparse
-import base64
 import json
 import os
-import queue
 import sys
 import threading
-import time
-from dataclasses import dataclass
-from typing import Optional
+from concurrent.futures import ThreadPoolExecutor
+from functools import wraps
 from pathlib import Path
 
 if sys.platform.startswith("linux"):
@@ -19,334 +16,148 @@ if sys.platform.startswith("linux"):
     else:
         os.environ.setdefault("QT_API", "pyside6")
 
-import webview
+# Let sound start from a touch on the pad, which the web view does not count as a click.
+AUTOPLAY = "--autoplay-policy=no-user-gesture-required"
+for variable in ("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "QTWEBENGINE_CHROMIUM_FLAGS"):
+    os.environ[variable] = f"{os.environ.get(variable, '')} {AUTOPLAY}".strip()
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-if str(REPOSITORY_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPOSITORY_ROOT))
+import webview  # noqa: E402
 
-from backend.earth_jukebox.datasets import DatasetManager
-from backend.earth_jukebox.server.service import SonificationService
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-try:
-    from evdev import InputDevice, ecodes, list_devices
-except ImportError:
-    InputDevice = None
-    ecodes = None
-    list_devices = None
+from backend.earth_jukebox import nasa, pictures, places, touchpad  # noqa: E402
+from backend.earth_jukebox.encoding import png_data_url  # noqa: E402
 
-@dataclass(frozen=True)
-class TouchPoint:
-    x: int
-    y: int
-    x_ratio: float
-    y_ratio: float
-    touching: bool
+UI = ROOT / "frontend" / "dist" / "index.html"
 
-PadState = dict[str, float | bool | int]
-pad_state: PadState = {"x": 0.5, "y": 0.5, "touching": False, "fingers": 0}
-
-def _absolute_codes(device: InputDevice) -> set[int]:
-    if ecodes is None:
-        raise RuntimeError("Linux evdev input is unavailable on this platform.")
-    return {code for code, _ in device.capabilities().get(ecodes.EV_ABS, [])}
-
-def _has_coordinates(device: InputDevice) -> bool:
-    absolute_codes = _absolute_codes(device)
-    return (
-        {ecodes.ABS_X, ecodes.ABS_Y}.issubset(absolute_codes)
-        or {
-            ecodes.ABS_MT_POSITION_X,
-            ecodes.ABS_MT_POSITION_Y,
-        }.issubset(absolute_codes)
-    )
-
-def find_touchpad(path: Optional[str]) -> InputDevice:
-    if InputDevice is None or ecodes is None or list_devices is None:
-        raise RuntimeError(
-            "Raw evdev input is only available on Linux. Use --input browser instead."
-        )
-    if path:
-        device = InputDevice(path)
-        if not _has_coordinates(device):
-            raise RuntimeError(
-                f"{path} does not expose absolute touch coordinates. "
-                "Choose the raw touchpad event device instead of its mouse "
-                "interface, or omit --device to auto-detect it."
-            )
-        return device
-
-    candidates: list[InputDevice] = []
-    for device_path in list_devices():
-        device = InputDevice(device_path)
-        keys = set(device.capabilities().get(ecodes.EV_KEY, []))
-        has_touch_button = ecodes.BTN_TOUCH in keys or ecodes.BTN_TOOL_FINGER in keys
-        if _has_coordinates(device) and (
-            has_touch_button or "touchpad" in device.name.lower()
-        ):
-            candidates.append(device)
-
-    if not candidates:
-        raise RuntimeError(
-            "No touchpad was found. Run with --device /dev/input/eventX "
-            "or check access to /dev/input/event*."
-        )
-    if len(candidates) > 1:
-        names = ", ".join(f"{device.path} ({device.name})" for device in candidates)
-        raise RuntimeError(
-            f"Multiple touchpads found: {names}. Choose one with --device."
-        )
-    return candidates[0]
-
-def _axis_codes(device: InputDevice) -> tuple[int, int]:
-    if ecodes is None:
-        raise RuntimeError("Linux evdev input is unavailable on this platform.")
-    absolute_codes = _absolute_codes(device)
-    if {ecodes.ABS_X, ecodes.ABS_Y}.issubset(absolute_codes):
-        return ecodes.ABS_X, ecodes.ABS_Y
-    return ecodes.ABS_MT_POSITION_X, ecodes.ABS_MT_POSITION_Y
-
-def read_touchpad(
-    device: InputDevice, points: queue.Queue[TouchPoint], stop: threading.Event
-) -> None:
-    if ecodes is None:
-        raise RuntimeError("Linux evdev input is unavailable on this platform.")
-    x_code, y_code = _axis_codes(device)
-    x_info = device.absinfo(x_code)
-    y_info = device.absinfo(y_code)
-    if (
-        x_info is None
-        or y_info is None
-        or x_info.max <= x_info.min
-        or y_info.max <= y_info.min
-    ):
-        raise RuntimeError(f"Could not read coordinate range from {device.path}.")
-
-    x = x_info.min
-    y = y_info.min
-    keys = device.capabilities().get(ecodes.EV_KEY, [])
-    has_touch_signal = ecodes.BTN_TOUCH in keys or ecodes.BTN_TOOL_FINGER in keys
-    touching = not has_touch_signal
-
-    for event in device.read_loop():
-        if stop.is_set():
-            return
-        if event.type == ecodes.EV_ABS:
-            if event.code == x_code:
-                x = event.value
-            elif event.code == y_code:
-                y = event.value
-        elif event.type == ecodes.EV_KEY:
-            if event.code in (ecodes.BTN_TOUCH, ecodes.BTN_TOOL_FINGER):
-                touching = event.value != 0
-        elif event.type == ecodes.EV_SYN and event.code == ecodes.SYN_REPORT:
-            x = max(x_info.min, min(x, x_info.max))
-            y = max(y_info.min, min(y, y_info.max))
-            if points.full():
-                points.get_nowait()
-            points.put_nowait(
-                TouchPoint(
-                    x=x,
-                    y=y,
-                    x_ratio=(x - x_info.min) / (x_info.max - x_info.min),
-                    y_ratio=(y - y_info.min) / (y_info.max - y_info.min),
-                    touching=touching,
-                )
-            )
-
-def _update_pad_state(
-    points: queue.Queue[TouchPoint], stop: threading.Event, api: JukeboxAPI
-) -> None:
-    while not stop.is_set():
+def reports_errors(method):
+    """Hand problems to the UI as {"error": message} instead of a Python traceback."""
+    @wraps(method)
+    def wrapper(*args, **kwargs):
         try:
-            point = points.get(timeout=0.1)
-        except queue.Empty:
-            continue
-        api.update_pad(
-            x=point.x_ratio,
-            y=point.y_ratio,
-            touching=point.touching,
-            fingers=1 if point.touching else 0,
-        )
-        pad_state.update(
-            x=point.x_ratio,
-            y=point.y_ratio,
-            touching=point.touching,
-            fingers=1 if point.touching else 0,
-        )
+            return method(*args, **kwargs)
+        except nasa.LayerError as exc:
+            return {"error": str(exc)}
+    return wrapper
 
 class JukeboxAPI:
-    """Template for methods exposed to the TypeScript frontend."""
+    """Methods the UI can call. pywebview runs each call in its own thread."""
 
     def __init__(self) -> None:
-        self._selected_dataset = 0
-        self._audio_enabled = True
-        image_dir = Path(__file__).resolve().parent / "earth_jukebox" / "datasets" / "images"
-        manager = DatasetManager(
-            datasets_dir=image_dir,
-            include_tactile_reference=False,
-        )
-        self._service = SonificationService(
-            dataset_manager=manager,
-            enable_local_audio=True,
-        )
-        self._service.start()
+        self._window: webview.Window | None = None
 
-    def get_datasets(self) -> list[dict[str, object]]:
-        return [
-            {
-                "id": str(item["index"]),
-                "title": str(item["name"]),
-                "description": str(item["summary"]),
-                "image": (
-                    "data:image/png;base64,"
-                    + base64.b64encode(
-                        self._service.get_dataset_image_png(int(item["index"]))
-                    ).decode("ascii")
-                ),
-                "unit": str(item["unit"]),
-                "category": str(item["category"]),
-                "legend": item["legend"],
-                "min": 0.0,
-                "max": 0.0,
-            }
-            for item in self._service.list_datasets()
-        ]
+    @reports_errors
+    def get_catalog(self) -> dict[str, object]:
+        """Everything the UI lists. Downloads what is missing, so the first call can take a while."""
+        with ThreadPoolExecutor(len(nasa.LAYERS) + 1) as pool:
+            place_names = pool.submit(places.load)
+            layers = list(pool.map(describe_layer, nasa.LAYERS.values()))
+        if not any(layer["month"] for layer in layers):
+            raise nasa.LayerError("There is no saved data on this computer yet. Connect to the internet and try again.")
+        return {
+            "layers": layers,
+            "pictures": [
+                {"id": name, "title": item["name"], "summary": item["summary"],
+                 "meanings": dict(item["color_meanings"])}
+                for name, item in pictures.catalog().items()
+            ],
+            "places": place_names.result(),
+            "projection": nasa.projection.parameters(),
+        }
 
-    def calibrate_pad(self) -> str:
-        pad_state.update(x=0.5, y=0.5, touching=False, fingers=0)
-        return "Pad calibrated"
+    @reports_errors
+    def get_months(self, layer_id: str) -> list[str]:
+        return nasa.available_months(nasa.LAYERS[layer_id])
 
-    def update_pad(self, x: float, y: float, touching: bool, fingers: int) -> None:
-        touching = touching and self._audio_enabled
-        pad_state.update(
-            x=max(0.0, min(1.0, x)),
-            y=max(0.0, min(1.0, y)),
-            touching=touching,
-            fingers=max(0, fingers),
-        )
-        self._service.process_coordinates(
-            {
-                "x_ratio": float(pad_state["x"]),
-                "y_ratio": float(pad_state["y"]),
-                "touching": bool(pad_state["touching"]),
-                "sensor_size": 40,
-                "dataset": self._selected_dataset,
-            }
-        )
+    @reports_errors
+    def load_layer(self, layer_id: str, month: str | None = None) -> dict[str, object]:
+        return nasa.load(layer_id, month)
 
-    def set_audio_enabled(self, enabled: bool) -> None:
-        self._audio_enabled = enabled
-        if not enabled:
-            self.update_pad(
-                float(pad_state["x"]),
-                float(pad_state["y"]),
-                False,
-                0,
-            )
+    @reports_errors
+    def load_picture(self, name: str) -> dict[str, object]:
+        return pictures.load(name)
 
-    def close(self) -> None:
-        self._service.stop()
+    @reports_errors
+    def open_picture(self) -> dict[str, object] | None:
+        chosen = self._window.create_file_dialog(
+            webview.FileDialog.OPEN, file_types=("Pictures (*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff)",))
+        return pictures.load_file(Path(chosen[0])) if chosen else None
 
-    def select_dataset(self, dataset_id: str) -> None:
-        try:
-            self._selected_dataset = int(dataset_id)
-        except ValueError as exc:
-            raise ValueError(f"Invalid dataset id: {dataset_id}") from exc
+def describe_layer(layer: nasa.Layer) -> dict[str, object]:
+    month, thumbnail = None, ""
+    try:
+        nasa.load_colormap(layer.id)
+        month = nasa.latest_month(layer.id)
+        thumbnail = png_data_url(nasa.projection.warp(nasa.read_source(layer, month), 162, 90))
+    except nasa.LayerError:     # one missing layer must not stop the others
+        pass
+    return {
+        "id": layer.id, "title": layer.title, "summary": layer.summary, "source": layer.source,
+        "unit": layer.unit, "decimals": layer.decimals, "low": layer.low, "high": layer.high,
+        "curve": layer.curve, "words": layer.words, "month": month, "thumbnail": thumbnail,
+    }
 
-def resolve_ui_url() -> str:
-    if "--dev" in sys.argv:
-        return "http://localhost:5173"
-    base_dir = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
-    packaged_ui = os.path.join(base_dir, "dist", "index.html")
-    if os.path.exists(packaged_ui):
-        return packaged_ui
-    return os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "frontend", "dist", "index.html")
-    )
+class PadStream:
+    """Forwards finger positions to the UI, at most 60 times a second and only when they change."""
 
-def stream_trackpad_to_ui(
-    window: webview.Window, stop: threading.Event
-) -> None:
-    while not stop.is_set():
-        payload = json.dumps(pad_state)
-        try:
-            window.evaluate_js(
-                "window.dispatchEvent(new CustomEvent('pad-update', "
-                f"{{ detail: {payload} }}));"
-            )
-        except Exception:
-            if stop.is_set():
-                return
-        time.sleep(1 / 60)
+    def __init__(self) -> None:
+        self._state = (0.5, 0.5, False)
+        self._changed = threading.Event()
+
+    def update(self, x: float, y: float, touching: bool) -> None:
+        state = (x, y, touching) if touching else (*self._state[:2], False)
+        if state != self._state:
+            self._state = state
+            self._changed.set()
+
+    def run(self, window: webview.Window, closed: threading.Event) -> None:
+        while not closed.is_set():
+            if not self._changed.wait(timeout=0.5):
+                continue
+            self._changed.clear()
+            x, y, touching = self._state
+            detail = json.dumps({"x": round(x, 4), "y": round(y, 4), "touching": touching})
+            try:
+                window.evaluate_js(f"window.dispatchEvent(new CustomEvent('pad-update', {{ detail: {detail} }}))")
+            except Exception:       # the window is still loading or is closing
+                pass
+            closed.wait(1 / 60)
 
 def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Show touchpad coordinates in a React UI."
-    )
+    parser = argparse.ArgumentParser(description="Explore NASA Earth data by touch and sound.")
     parser.add_argument(
-        "--input",
-        choices=("auto", "evdev", "browser"),
-        default="auto",
-        help="Input source: raw Linux evdev, browser pointer events, or auto-detect.",
-    )
-    parser.add_argument(
-        "--device",
-        help="event device path, for example /dev/input/event7; auto-detect by default",
-    )
-    parser.add_argument(
-        "--dev",
-        action="store_true",
-        help="Load the UI from the Vite dev server (http://localhost:5173).",
-    )
+        "--input", choices=("auto", "touchpad", "browser"), default="auto",
+        help="touchpad: finger position on the pad, for the 3D-printed map. browser: the mouse pointer. "
+             "auto: touchpad on Linux when there is one, otherwise the pointer.")
+    parser.add_argument("--device", help="Linux only: touchpad event device, such as /dev/input/event7")
+    parser.add_argument("--dev", action="store_true", help="load the UI from the Vite dev server")
     args = parser.parse_args()
 
-    try:
-        points: queue.Queue[TouchPoint] = queue.Queue(maxsize=2)
-        stop = threading.Event()
-        reader_error: list[Exception] = []
-        input_mode = args.input
-        if input_mode == "auto":
-            input_mode = "evdev" if sys.platform.startswith("linux") else "browser"
-
-        device: Optional[InputDevice] = None
-        if input_mode == "evdev":
-            device = find_touchpad(args.device)
-
-            def reader() -> None:
-                try:
-                    read_touchpad(device, points, stop)
-                except Exception as exc:
-                    reader_error.append(exc)
-                    stop.set()
-
-        api = JukeboxAPI()
-        if device is not None:
-            threading.Thread(target=reader, daemon=True).start()
-            threading.Thread(
-                target=_update_pad_state, args=(points, stop, api), daemon=True
-            ).start()
-
-        window = webview.create_window(
-            title="Earth Information Jukebox",
-            url=resolve_ui_url(),
-            js_api=api,
-            width=1200,
-            height=800,
-        )
-        webview.start(
-            stream_trackpad_to_ui,
-            args=(window, stop),
-            http_server=True,
-        )
-        stop.set()
-        api.close()
-        if reader_error:
-            raise reader_error[0]
-        return 0
-    except (OSError, RuntimeError) as exc:
-        print(f"trackpad monitor: {exc}", file=sys.stderr)
+    if not args.dev and not UI.is_file():
+        print("The UI is not built yet. Run: npm --prefix frontend run build", file=sys.stderr)
         return 1
+
+    pad = PadStream()
+    if args.input == "touchpad" or (args.input == "auto" and sys.platform.startswith("linux")):
+        try:
+            touchpad.start(pad.update, args.device)
+        except touchpad.TouchpadError as exc:
+            print(f"Touchpad: {exc}", file=sys.stderr)
+            if args.input == "touchpad":
+                return 1
+            print("Using the mouse pointer instead.", file=sys.stderr)
+
+    api = JukeboxAPI()
+    api._window = webview.create_window(
+        "TerraGroove", "http://localhost:5173" if args.dev else str(UI), js_api=api,
+        width=1280, height=860, min_size=(800, 600))
+    closed = threading.Event()
+    api._window.events.closed += closed.set
+    webview.start(pad.run, args=(api._window, closed), http_server=True)
+    closed.set()
+    return 0
 
 if __name__ == "__main__":
     raise SystemExit(main())
